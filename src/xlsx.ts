@@ -10,6 +10,8 @@ export interface XlsxWorkbook {
 	sheets: Array<XlsxSheet>;
 }
 
+export type XlsxBinaryInput = ArrayBuffer | Uint8Array | Blob;
+
 interface HeaderMatch {
 	pinName: number;
 	ball?: number;
@@ -208,9 +210,101 @@ function parseWorksheet(xml: string, sharedStrings: Array<string>): Array<Array<
 	});
 }
 
+function isBinaryLike(data: unknown): boolean {
+	if (!data) {
+		return false;
+	}
+	if (data instanceof Uint8Array || data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
+		return true;
+	}
+	const tag = Object.prototype.toString.call(data);
+	return (tag === '[object ArrayBuffer]' || tag === '[object SharedArrayBuffer]')
+		&& typeof (data as ArrayBufferLike).byteLength === 'number';
+}
+
+function normalizeBinaryInput(data: unknown): Uint8Array {
+	if (!isBinaryLike(data)) {
+		throw new Error('XLSX 文件内容不是有效的二进制数据。');
+	}
+	let view: Uint8Array;
+	if (data instanceof Uint8Array) {
+		view = data;
+	}
+	else if (ArrayBuffer.isView(data)) {
+		const arrayView = data as ArrayBufferView;
+		view = new Uint8Array(arrayView.buffer as ArrayBuffer, arrayView.byteOffset, arrayView.byteLength);
+	}
+	else {
+		// Constructing the view in this realm also handles ArrayBuffers returned
+		// from another realm (e.g. EasyEDA's host File implementation), which
+		// fail JSZip's `instanceof ArrayBuffer` check when passed directly.
+		view = new Uint8Array(data as ArrayBuffer);
+	}
+	const copy = new Uint8Array(view.byteLength);
+	copy.set(view);
+	return copy;
+}
+
+function readBlobWithFileReader(blob: Blob): Promise<ArrayBuffer> {
+	return new Promise<ArrayBuffer>((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () => {
+			if (isBinaryLike(reader.result)) {
+				const result = reader.result as ArrayBuffer;
+				resolve(result);
+			}
+			else {
+				reject(new Error('无法读取 XLSX 文件内容。'));
+			}
+		};
+		reader.onerror = () => {
+			reject(reader.error ?? new Error('无法读取 XLSX 文件内容。'));
+		};
+		reader.readAsArrayBuffer(blob);
+	});
+}
+
+async function readXlsxInput(data: unknown): Promise<Uint8Array> {
+	if (isBinaryLike(data)) {
+		return normalizeBinaryInput(data);
+	}
+	const candidate = data as { arrayBuffer?: () => Promise<unknown> } | undefined;
+	if (candidate && typeof candidate.arrayBuffer === 'function') {
+		try {
+			const buffer = await candidate.arrayBuffer();
+			if (isBinaryLike(buffer)) {
+				return normalizeBinaryInput(buffer);
+			}
+		}
+		catch {
+			// Fall through to FileReader/Response for host-provided File wrappers.
+		}
+	}
+	const tag = Object.prototype.toString.call(data);
+	const isBlobLike = tag === '[object File]' || tag === '[object Blob]'
+		|| (typeof Blob !== 'undefined' && data instanceof Blob);
+	if (typeof FileReader !== 'undefined' && isBlobLike) {
+		try {
+			return normalizeBinaryInput(await readBlobWithFileReader(data as Blob));
+		}
+		catch {
+			// Fall through to Response as a last resort.
+		}
+	}
+	if (typeof Response !== 'undefined' && data) {
+		try {
+			return normalizeBinaryInput(await new Response(data as BodyInit).arrayBuffer());
+		}
+		catch {
+			// Report a concise error below.
+		}
+	}
+	throw new Error('无法以二进制方式读取 XLSX 文件，请确认选择的是有效的 .xlsx 文件。');
+}
+
 /** Read an OOXML workbook into plain sheet grids without depending on browser DOM APIs. */
-export async function readXlsxWorkbook(data: ArrayBuffer | Uint8Array): Promise<XlsxWorkbook> {
-	const zip = await JSZip.loadAsync(data);
+export async function readXlsxWorkbook(data: XlsxBinaryInput): Promise<XlsxWorkbook> {
+	const zip = await JSZip.loadAsync(await readXlsxInput(data));
 	const readText = async (path: string): Promise<string | undefined> => {
 		const file = zip.file(path);
 		return file ? await file.async('string') : undefined;
@@ -523,6 +617,6 @@ export function parsePinoutWorkbook(workbook: XlsxWorkbook): PinmuxTable {
 }
 
 /** Read and parse a pinout XLSX workbook in one step. */
-export async function parsePinmuxXlsx(data: ArrayBuffer | Uint8Array): Promise<PinmuxTable> {
+export async function parsePinmuxXlsx(data: XlsxBinaryInput): Promise<PinmuxTable> {
 	return parsePinoutWorkbook(await readXlsxWorkbook(data));
 }

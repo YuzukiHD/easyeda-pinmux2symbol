@@ -399,7 +399,7 @@ function renderPreview(): void {
 
 async function readTableFile(file: File): Promise<PinmuxTable> {
 	if (/\.(?:xlsx|xlsm)$/i.test(file.name)) {
-		return parsePinmuxXlsx(await file.arrayBuffer());
+		return parsePinmuxXlsx(file);
 	}
 	return parsePinmuxCsv(await file.text());
 }

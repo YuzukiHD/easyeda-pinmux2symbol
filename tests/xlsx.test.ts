@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import vm from 'node:vm';
 
 import { createSymbolLayout, generateSymbolSource, SYMBOL_GRID } from '../src/pinmux.js';
 import { parsePinmuxXlsx, readXlsxWorkbook } from '../src/xlsx.js';
@@ -102,4 +103,16 @@ test('generated symbol from XLSX covers every ball and stays grid aligned', asyn
 			assert.equal(Math.abs(row.pinX % SYMBOL_GRID), 0);
 		}
 	}
+});
+
+test('XLSX reader accepts cross-realm buffers, views and Blob inputs', async () => {
+	const bytes = await referenceWorkbookBytes();
+	const foreignBuffer = vm.runInNewContext('new Uint8Array(bytes).buffer', { bytes }) as ArrayBuffer;
+	const foreignView = vm.runInNewContext('new Uint8Array(bytes)', { bytes }) as Uint8Array;
+	assert.equal(foreignBuffer instanceof ArrayBuffer, false);
+	assert.equal(foreignView instanceof Uint8Array, false);
+
+	assert.equal((await parsePinmuxXlsx(foreignBuffer)).rows.length, 196);
+	assert.equal((await parsePinmuxXlsx(foreignView)).rows.length, 196);
+	assert.equal((await parsePinmuxXlsx(new Blob([bytes]))).rows.length, 196);
 });

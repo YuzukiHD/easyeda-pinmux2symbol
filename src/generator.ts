@@ -1,5 +1,5 @@
 import type { PinmuxTable, SymbolLayoutOptions, SymbolLayoutOverrides } from './pinmux.js';
-import { createSymbolLayout, electricType, fontSizeInches } from './pinmux.js';
+import { createSymbolLayout, electricType } from './pinmux.js';
 
 export interface GenerationProgress {
 	percent: number;
@@ -405,7 +405,7 @@ async function stylePinAttributes(pending: Array<PendingPinStyle>, options: Symb
 					rotation: 0,
 					color: options.mutedColor,
 					fontName: 'Arial',
-					fontSize: fontSizeInches(options.pinNameFontSize),
+					fontSize: options.pinNameFontSize,
 					bold: false,
 					alignMode: ESCH_PrimitiveTextAlignMode.RIGHT_MIDDLE,
 					valueVisible: true,
@@ -418,7 +418,7 @@ async function stylePinAttributes(pending: Array<PendingPinStyle>, options: Symb
 					rotation: 0,
 					color: options.mutedColor,
 					fontName: 'Arial',
-					fontSize: fontSizeInches(options.pinNumberFontSize),
+					fontSize: options.pinNumberFontSize,
 					bold: false,
 					alignMode: ESCH_PrimitiveTextAlignMode.LEFT_BOTTOM,
 					valueVisible: true,
