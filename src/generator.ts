@@ -1,5 +1,5 @@
 import type { PinmuxTable, SymbolLayoutOptions, SymbolLayoutOverrides } from './pinmux.js';
-import { createSymbolLayout, electricType, fontSizeInches } from './pinmux.js';
+import { createSymbolLayout, electricType } from './pinmux.js';
 
 export interface GenerationProgress {
 	percent: number;
@@ -218,6 +218,16 @@ function reportProgress(percent: number, message: string, callback?: GenerationP
 }
 
 function pinType(ioType: string): ESCH_PrimitivePinType {
+	const normalized = ioType.trim().toUpperCase().replace(/[\s_-]+/g, '');
+	if (normalized === 'P' || normalized === 'POWER') {
+		return ESCH_PrimitivePinType.POWER;
+	}
+	if (normalized === 'G' || normalized === 'GND' || normalized === 'GROUND') {
+		return ESCH_PrimitivePinType.GROUND;
+	}
+	if (normalized === 'OD' || normalized === 'OPENDRAIN' || normalized === 'OPENCOLLECTOR') {
+		return ESCH_PrimitivePinType.OPEN_COLLECTOR;
+	}
 	switch (electricType(ioType)) {
 		case 1:
 			return ESCH_PrimitivePinType.IN;
@@ -395,7 +405,7 @@ async function stylePinAttributes(pending: Array<PendingPinStyle>, options: Symb
 					rotation: 0,
 					color: options.mutedColor,
 					fontName: 'Arial',
-					fontSize: fontSizeInches(options.pinNameFontSize),
+					fontSize: options.pinNameFontSize,
 					bold: false,
 					alignMode: ESCH_PrimitiveTextAlignMode.RIGHT_MIDDLE,
 					valueVisible: true,
@@ -408,7 +418,7 @@ async function stylePinAttributes(pending: Array<PendingPinStyle>, options: Symb
 					rotation: 0,
 					color: options.mutedColor,
 					fontName: 'Arial',
-					fontSize: fontSizeInches(options.pinNumberFontSize),
+					fontSize: options.pinNumberFontSize,
 					bold: false,
 					alignMode: ESCH_PrimitiveTextAlignMode.LEFT_BOTTOM,
 					valueVisible: true,

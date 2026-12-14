@@ -10,6 +10,7 @@ import {
 	SYMBOL_GRID,
 	SYMBOL_GRID_MM,
 } from './pinmux';
+import { parsePinmuxXlsx } from './xlsx';
 
 const CONFIGURATOR_IFRAME_ID = 'pinmux2symbol-configurator';
 const CONFIG_STORAGE_KEY = 'pinmux2symbol.layout.v5';
@@ -396,16 +397,24 @@ function renderPreview(): void {
 	drawPreview(state.layout, symbolNameInput.value.trim());
 }
 
+async function readTableFile(file: File): Promise<PinmuxTable> {
+	if (/\.(?:xlsx|xlsm)$/i.test(file.name)) {
+		return parsePinmuxXlsx(file);
+	}
+	return parsePinmuxCsv(await file.text());
+}
+
 async function acceptFile(file: File): Promise<void> {
 	try {
-		const table = parsePinmuxCsv(await file.text());
+		const table = await readTableFile(file);
 		state.fileName = file.name;
 		state.table = table;
 		fileNameElement.textContent = file.name;
 		if (!symbolNameInput.value.trim()) {
 			symbolNameInput.value = defaultSymbolName(file.name);
 		}
-		setStatus(`已读取 ${table.rows.length} 个引脚，分为 ${new Set(table.rows.map(row => row.pinName)).size > 0 ? createSymbolLayout(table, state.options).banks.length : 0} 个 Bank。`, 'success');
+		const bankCount = createSymbolLayout(table, state.options).banks.length;
+		setStatus(`已读取 ${table.rows.length} 个引脚，分为 ${bankCount} 个 Bank。`, 'success');
 		setProgress(0);
 		generateButton.disabled = false;
 		renderPreview();
@@ -426,7 +435,7 @@ async function chooseFile(): Promise<void> {
 		return;
 	}
 	try {
-		const file = await eda.sys_FileSystem.openReadFileDialog(['.csv', '.txt'], false);
+		const file = await eda.sys_FileSystem.openReadFileDialog(['.csv', '.txt', '.xlsx'], false);
 		if (file) {
 			await acceptFile(file);
 		}
@@ -445,7 +454,7 @@ async function closeConfigurator(): Promise<void> {
 async function generate(): Promise<void> {
 	const symbolName = symbolNameInput.value.trim();
 	if (!state.table || !state.fileName) {
-		setStatus('请先选择有效的 pinmux CSV。', 'error');
+		setStatus('请先选择有效的 pinmux CSV 或 XLSX 文件。', 'error');
 		return;
 	}
 	if (!symbolName) {

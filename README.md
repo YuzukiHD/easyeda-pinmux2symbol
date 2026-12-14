@@ -2,7 +2,7 @@
 
 # Pinmux2Symbol
 
-嘉立创EDA / EasyEDA 专业版扩展：读取 pinmux CSV，在当前工作区的个人库中生成器件及其关联的可编辑原理图符号。
+嘉立创EDA / EasyEDA 专业版扩展：读取 pinmux CSV 或 XLSX Pin 表，在当前工作区的个人库中生成器件及其关联的可编辑原理图符号。
 
 ## 使用
 
@@ -14,11 +14,11 @@
    ```
 
 2. 在 EasyEDA 专业版的扩展管理器中导入 `build/dist/pinmux2symbol_v1.1.10.eext`。
-3. 从顶部菜单 `Pinmux2Symbol -> 从 CSV 生成器件和符号` 打开配置与预览窗口。
-4. 选择 CSV，调整全局尺寸、字体大小、线宽和颜色。右侧会用真实 pinmux 数据实时预览结果。
+3. 从顶部菜单 `Pinmux2Symbol -> 从 CSV / XLSX 生成器件和符号` 打开配置与预览窗口。
+4. 选择 CSV 或 XLSX。对于类似 `reference/V821-B2_PINOUT_BGA196_V0.12_Draft_Version.xlsx` 的工作簿，扩展会自动识别 `Pin Characteristics` 与 `GPIO Multiplex Function` 两个工作表，合并全部 ball、分组和复用功能。调整全局尺寸、字体大小、线宽和颜色，右侧会用真实数据实时预览结果。
 5. 点击“生成器件和符号”。扩展会创建个人库符号、写入所有引脚和复用功能，再创建同名器件并关联该符号。
 
-第一行必须包含 `Pin Name` 和 `IO Type`。可选的 `PIN` 列用作封装引脚编号（例如 `D10`、`B5`），其它列会被当作复用功能列；旧 CSV 没有 `PIN` 列时会继续使用顺序编号。仓库中的 [`reference/pinout.csv`](./reference/pinout.csv) 可直接导入。
+CSV 第一行必须包含 `Pin Name` 和 `IO Type`。可选的 `PIN` 列用作封装引脚编号（例如 `D10`、`B5`），其它列会被当作复用功能列；旧 CSV 没有 `PIN` 列时会继续使用顺序编号。仓库中的 [`reference/pinout.csv`](./reference/pinout.csv) 可直接导入。XLSX 则自动按 `Ball Name`、`Ball#`、`Type` 和 `FunctionN` 等表头识别，支持合并单元格中的分组标题、逗号分隔的多 ball 行（如 GND 展开为每个 ball 一个引脚）以及跨表合并复用功能；没有复用功能的电源、地、模拟等分组也会按原分组生成 Bank。
 
 生成的符号包含：
 
