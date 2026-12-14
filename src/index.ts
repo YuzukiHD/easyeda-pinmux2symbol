@@ -27,7 +27,7 @@ export async function importPinmuxCsv(): Promise<void> {
 
 export function about(): void {
 	eda.sys_Dialog.showInformationMessage(
-		`${eda.sys_I18n.text('EasyEDA extension SDK v', undefined, undefined, extensionConfig.version)}\n\n导入 pinmux CSV，实时配置并预览严格对齐 100 mil 网格的符号，然后在个人库中生成关联器件。`,
+		`${eda.sys_I18n.text('EasyEDA extension SDK v', undefined, undefined, extensionConfig.version)}\n\n导入 pinmux CSV 或 XLSX Pin 表，实时配置并预览严格对齐 100 mil 网格的符号，然后在个人库中生成关联器件。`,
 		'Pinmux2Symbol',
 	);
 }

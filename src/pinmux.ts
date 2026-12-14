@@ -4,6 +4,8 @@ export interface PinmuxRow {
 	ioType: string;
 	functions: Array<string>;
 	muxValues: Array<string>;
+	/** Optional explicit symbol bank/group name from sources like XLSX pin tables. */
+	bank?: string;
 }
 
 export interface PinmuxTable {
@@ -377,7 +379,7 @@ export function createSymbolLayout(table: PinmuxTable, overrides: SymbolLayoutOv
 	const groupedRows = new Map<string, Array<{ row: PinmuxRow; index: number; displayPinName: string; disableFunction: string }>>();
 	table.rows.forEach((row, index) => {
 		const identity = splitPinName(row.pinName);
-		const bankName = pinGroup(identity.displayPinName);
+		const bankName = row.bank?.trim() || pinGroup(identity.displayPinName);
 		const bankRows = groupedRows.get(bankName) ?? [];
 		bankRows.push({ row, index, ...identity });
 		groupedRows.set(bankName, bankRows);
@@ -409,7 +411,8 @@ export function createSymbolLayout(table: PinmuxTable, overrides: SymbolLayoutOv
 			width: tableColumnWidth('PIN', bankRows.map(row => row.displayPinName), options.pinNameFontSize, options.cellPadding, options.pinColumnMinWidth, Math.max(options.pinColumnMinWidth, options.muxColumnMaxWidth)),
 		});
 		const automaticBodyWidth = columnDefinitions.reduce((total, column) => total + column.width, 0);
-		const bodyWidth = Math.max(automaticBodyWidth, options.minBodyWidth);
+		const bankLabelWidth = tableColumnWidth(`BANK ${name}  |  ${bankRows.length} IO`, [], options.bankFontSize, options.cellPadding, 0, 100000);
+		const bodyWidth = Math.max(automaticBodyWidth, options.minBodyWidth, bankLabelWidth);
 		columnDefinitions[columnDefinitions.length - 1].width += bodyWidth - automaticBodyWidth;
 		return {
 			name,

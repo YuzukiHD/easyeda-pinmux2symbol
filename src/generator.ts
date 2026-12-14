@@ -218,6 +218,16 @@ function reportProgress(percent: number, message: string, callback?: GenerationP
 }
 
 function pinType(ioType: string): ESCH_PrimitivePinType {
+	const normalized = ioType.trim().toUpperCase().replace(/[\s_-]+/g, '');
+	if (normalized === 'P' || normalized === 'POWER') {
+		return ESCH_PrimitivePinType.POWER;
+	}
+	if (normalized === 'G' || normalized === 'GND' || normalized === 'GROUND') {
+		return ESCH_PrimitivePinType.GROUND;
+	}
+	if (normalized === 'OD' || normalized === 'OPENDRAIN' || normalized === 'OPENCOLLECTOR') {
+		return ESCH_PrimitivePinType.OPEN_COLLECTOR;
+	}
 	switch (electricType(ioType)) {
 		case 1:
 			return ESCH_PrimitivePinType.IN;
